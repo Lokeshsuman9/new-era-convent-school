@@ -1,0 +1,260 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id           String      @id @default(uuid())
+  name         String
+  email        String      @unique
+  passwordHash String
+  roleId       String
+  role         Role        @relation(fields: [roleId], references: [id])
+  status       String      @default("ACTIVE") // ACTIVE, INACTIVE
+  lastLogin    DateTime?
+  logs         ActivityLog[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+model Role {
+  id          String       @id @default(uuid())
+  name        String       @unique // SUPER_ADMIN, ADMIN, PRINCIPAL, OFFICE_STAFF
+  description String?
+  users       User[]
+  permissions RolePermission[]
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+}
+
+model Permission {
+  id          String       @id @default(uuid())
+  name        String       @unique // e.g., "view:news", "manage:all"
+  module      String
+  description String?
+  roles       RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role        @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission  @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model HomepageSection {
+  id           String   @id @default(uuid())
+  sectionName  String   @unique // hero, principal_message, statistics, etc.
+  title        String?
+  subtitle     String?
+  content      String?  // Store JSON as string in SQLite to make it simple and cross-compatible
+  isVisible    Boolean  @default(true)
+  displayOrder Int      @default(0)
+  updatedAt    DateTime @updatedAt
+}
+
+model Leadership {
+  id           String   @id @default(uuid())
+  name         String
+  designation  String
+  qualification String
+  experience   String
+  bio          String
+  photoUrl     String
+  displayOrder Int      @default(0)
+  isVisible    Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model AcademicProgram {
+  id           String   @id @default(uuid())
+  level        String   // Pre-Primary, Primary, Middle, Secondary, Senior Secondary
+  overview     String
+  curriculum   String
+  methodology  String
+  assessment   String
+  outcomes     String
+  isVisible    Boolean  @default(true)
+  displayOrder Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Faculty {
+  id            String   @id @default(uuid())
+  name          String
+  designation   String
+  department    String
+  qualification String
+  experience    String
+  email         String?
+  bio           String?
+  photoUrl      String?
+  displayOrder  Int      @default(0)
+  status        String   @default("ACTIVE") // ACTIVE, INACTIVE
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Facility {
+  id           String   @id @default(uuid())
+  title        String
+  description  String
+  features     String?  // JSON string
+  imageUrl     String?
+  displayOrder Int      @default(0)
+  isVisible    Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Infrastructure {
+  id           String   @id @default(uuid())
+  title        String
+  description  String
+  imageUrl     String
+  displayOrder Int      @default(0)
+  isVisible    Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model GalleryItem {
+  id          String   @id @default(uuid())
+  title       String
+  category    String   // Events, Sports, Academics, Celebrations
+  type        String   // IMAGE, VIDEO
+  url         String   // File URL or YouTube embed URL
+  imageUrl    String   // Main image or YouTube thumbnail
+  isFeatured  Boolean  @default(false)
+  isVisible   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
+
+model News {
+  id            String   @id @default(uuid())
+  title         String
+  slug          String   @unique
+  content       String
+  summary       String
+  featuredImage String
+  category      String
+  tags          String?  // Comma separated tags
+  status        String   @default("DRAFT") // DRAFT, PUBLISHED
+  publishedAt   DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Event {
+  id             String   @id @default(uuid())
+  title          String
+  description    String
+  venue          String
+  date           DateTime
+  time           String
+  imageUrl       String?
+  registrationUrl String?
+  status         String   @default("UPCOMING") // UPCOMING, PAST, CANCELLED
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Notice {
+  id          String   @id @default(uuid())
+  title       String
+  content     String?
+  category    String   // NOTICE, CIRCULAR, CALENDAR
+  fileUrl     String?  // PDF attachment
+  isVisible   Boolean  @default(true)
+  publishedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+}
+
+model Download {
+  id            String   @id @default(uuid())
+  title         String
+  description   String?
+  category      String   // ADMISSION_FORM, HOLIDAY_LIST, FEE_STRUCTURE, SYLLABUS, etc.
+  fileUrl       String
+  fileType      String
+  fileSize      String
+  downloadCount Int      @default(0)
+  createdAt     DateTime @default(now())
+}
+
+model Career {
+  id           String   @id @default(uuid())
+  title        String
+  department   String
+  description  String
+  eligibility  String
+  deadline     DateTime
+  status       String   @default("OPEN") // OPEN, CLOSED
+  applications JobApplication[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model JobApplication {
+  id             String   @id @default(uuid())
+  careerId       String
+  career         Career   @relation(fields: [careerId], references: [id])
+  applicantName  String
+  applicantEmail String
+  applicantPhone String
+  resumeUrl      String
+  coverLetter    String?
+  status         String   @default("PENDING") // PENDING, REVIEWED, SHORTLISTED, REJECTED
+  createdAt      DateTime @default(now())
+}
+
+model Enquiry {
+  id         String   @id @default(uuid())
+  type       String   // ADMISSION, GENERAL, CONTACT
+  name       String
+  email      String
+  phone      String
+  subject    String?
+  message    String
+  status     String   @default("NEW") // NEW, READ, REPLIED
+  adminNotes String?
+  createdAt  DateTime @default(now())
+}
+
+model Setting {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  value     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ActivityLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String   // CREATE_NEWS, LOGIN, DELETE_USER, etc.
+  details   String
+  ipAddress String?
+  createdAt DateTime @default(now())
+}
+
+model Page {
+  id           String   @id @default(uuid())
+  title        String
+  slug         String   @unique
+  content      String
+  showInHeader Boolean  @default(true)
+  showInFooter Boolean  @default(true)
+  displayOrder Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
